@@ -1,0 +1,111 @@
+# ZAP Bracelet — NFC Payment Wearable
+# Target market: Malawi (Airtel Money / TNM Mpamba)
+# MCU: ESP32-C3-MINI-1  |  NFC: PN532  |  Form: wearable bracelet
+# All payment amounts in MWK (stored as u64 tambala in firmware)
+
+# ── Power nets ──────────────────────────────────────────────────────────────
+net VCC_3V3
+net VCC_BATT
+net GND
+
+# ── NFC interface ────────────────────────────────────────────────────────────
+net NFC_IRQ
+net NFC_RESET
+
+# ── I2C bus (MCU ↔ NFC) ─────────────────────────────────────────────────────
+net I2C_SDA
+net I2C_SCL
+
+# ── SPI bus (MCU ↔ flash) ────────────────────────────────────────────────────
+net SPI_MOSI
+net SPI_MISO
+net SPI_CLK
+net SPI_CS_FLASH
+
+# ── Status LED ───────────────────────────────────────────────────────────────
+net LED_R
+net LED_G
+net LED_B
+
+# ── USB (firmware flashing + charging) ───────────────────────────────────────
+net USB_DP
+net USB_DN
+
+# ── Components ──────────────────────────────────────────────────────────────
+
+component U1 ESP32-C3-MINI-1 {
+  power {
+    vcc: VCC_3V3
+    gnd: GND
+  }
+  gpio {
+    0: I2C_SDA
+    1: I2C_SCL
+    4: NFC_IRQ
+    5: NFC_RESET
+    6: SPI_CLK
+    7: SPI_MOSI
+    2: SPI_MISO
+    10: SPI_CS_FLASH
+    18: LED_R
+    19: LED_G
+    20: LED_B
+  }
+  usb {
+    dp: USB_DP
+    dn: USB_DN
+  }
+}
+
+component U2 PN532 {
+  power {
+    vcc: VCC_3V3
+    gnd: GND
+  }
+  irq: NFC_IRQ
+  rsto: NFC_RESET
+  i2c {
+    sda: I2C_SDA
+    scl: I2C_SCL
+  }
+}
+
+component U3 W25Q32 {
+  power {
+    vcc: VCC_3V3
+    gnd: GND
+  }
+  spi {
+    mosi: SPI_MOSI
+    miso: SPI_MISO
+    clk:  SPI_CLK
+    cs:   SPI_CS_FLASH
+  }
+}
+
+component U4 MCP73831 {
+  power {
+    vdd: VCC_BATT
+    gnd: GND
+    vout: VCC_3V3
+  }
+  usb {
+    vbus: USB_DP
+  }
+}
+
+component D1 RGB-LED-0606 {
+  r: LED_R
+  g: LED_G
+  b: LED_B
+  gnd: GND
+}
+
+# ── Constraints ─────────────────────────────────────────────────────────────
+
+constraint trace_width  >= 0.2mm
+constraint clearance    >= 0.15mm
+constraint via_drill    >= 0.3mm
+constraint via_annular  >= 0.2mm
+constraint max_voltage  <= 3.3V
+constraint max_current  <= 500mA

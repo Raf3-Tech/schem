@@ -1,0 +1,66 @@
+// schem grammar — PEG via pest
+// Designed to be readable by humans and LLMs alike
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT    = _{ "#" ~ (!"\n" ~ ANY)* }
+
+// ── Top-level ──────────────────────────────────────────────────────────────
+
+file = { SOI ~ statement* ~ EOI }
+
+statement = {
+    net_decl
+  | component_decl
+  | constraint_decl
+}
+
+// ── Identifiers and literals ───────────────────────────────────────────────
+
+ident   = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ".")* }
+integer = @{ ASCII_DIGIT+ }
+string  = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+
+// ── Net declarations ───────────────────────────────────────────────────────
+
+net_decl = { "net" ~ ident }
+
+// ── Component declarations ─────────────────────────────────────────────────
+
+component_decl = {
+    "component" ~ ident ~ ident ~ "{" ~ pin_group* ~ "}"
+}
+
+pin_group = {
+    named_group
+  | single_pin
+}
+
+named_group = {
+    ident ~ "{" ~ pin_assignment* ~ "}"
+}
+
+single_pin = {
+    pin_name ~ ":" ~ net_ref
+}
+
+pin_assignment = {
+    pin_name ~ ":" ~ net_ref
+}
+
+pin_name = @{ (ASCII_ALPHA | ASCII_DIGIT | "_")+ }
+
+net_ref = @{ (ASCII_ALPHA | ASCII_DIGIT | "_" | ".")+ }
+
+// ── Constraint declarations ────────────────────────────────────────────────
+
+constraint_decl = {
+    "constraint" ~ ident ~ constraint_op ~ measurement
+}
+
+constraint_op = { ">=" | "<=" | "==" | ">" | "<" }
+
+measurement = { number ~ unit }
+
+number = @{ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? }
+
+unit = { "mm" | "mil" | "V" | "mV" | "A" | "mA" | "ohm" | "pF" | "nF" | "uF" }
