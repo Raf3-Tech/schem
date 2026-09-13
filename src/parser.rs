@@ -52,17 +52,23 @@ fn parse_component(pair: Pair<Rule>) -> Result<ComponentDecl, SchemError> {
     let mut pins = Vec::new();
 
     for group in inner {
-        match group.as_rule() {
+        // The grammar wraps each entry in a `pin_group` node, so descend
+        // one level to reach the actual `named_group` / `single_pin` rule.
+        let item = match group.as_rule() {
+            Rule::pin_group => group.into_inner().next().unwrap(),
+            _ => group,
+        };
+        match item.as_rule() {
             Rule::named_group => {
                 // e.g.  power { vcc: VCC_3V3  gnd: GND }
-                let mut g = group.into_inner();
+                let mut g = item.into_inner();
                 let _group_name = g.next().unwrap(); // "power", "gpio", "i2c" — informational only
                 for assignment in g {
                     pins.push(parse_pin_assignment(assignment));
                 }
             }
             Rule::single_pin => {
-                pins.push(parse_single_pin(group));
+                pins.push(parse_single_pin(item));
             }
             _ => {}
         }
